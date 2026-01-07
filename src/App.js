@@ -1,0 +1,301 @@
+import React, { useState } from "react";
+import logo from "./logo.svg";
+import WeeklyList from "./components/WeeklyList";
+import "./App.css";
+import { closestCorners, DndContext } from "@dnd-kit/core";
+import { useDroppable } from "@dnd-kit/core";
+import {
+  useDraggable,
+  useSensors,
+  useSensor,
+  TouchSensor,
+  MouseSensor,
+} from "@dnd-kit/core";
+import { CSS } from "@dnd-kit/utilities";
+import Box from "@mui/material/Box";
+import Drawer from "@mui/material/Drawer";
+import Button from "@mui/material/Button";
+import List from "@mui/material/List";
+import Divider from "@mui/material/Divider";
+import ListItem from "@mui/material/ListItem";
+import ListItemButton from "@mui/material/ListItemButton";
+import ListItemIcon from "@mui/material/ListItemIcon";
+import ListItemText from "@mui/material/ListItemText";
+import FavoritesList from "./components/FavoritesList";
+import {
+  Typography,
+  createTheme,
+  ThemeProvider,
+  Grid2,
+  Container,
+} from "@mui/material";
+
+const theme = createTheme({
+  palette: {
+    primary: {
+      main: "#006D6F",
+    },
+    yellow: {
+      main: "#FFD088",
+      light: "#FFD088",
+      dark: "#FFD088",
+      darker: "#FFD088",
+      contrastText: '#fff',
+    },
+    blue: {
+      main: "#9CC2F9",
+      light: "#9CC2F9",
+      dark: "#9CC2F9",
+      contrastText: '#fff',
+
+    },
+    purple: {
+      main: "#A7A2F9",
+      light: "#A7A2F9",
+      dark: "#A7A2F9",
+      contrastText: '#fff',
+
+    },
+  },
+
+  typography: {
+    fontFamily: "'kumbh sans', sans-serif",
+    // space between letters
+
+    h2: {
+      fontSize: "20px", // default size
+      fontWeight: 400,
+      textAlign: "left",
+      letterSpacing: "-0.01em",
+    },
+    body1: {
+      fontSize: "14px",
+      letterSpacing: "-0.01em",
+    },
+    body2: {
+      fontSize: "10px",
+      letterSpacing: "-0.01em",
+
+      // letterSpacing: "-0.0em",
+    },
+  },
+});
+
+function Droppable(props) {
+  const { isOver, active, setNodeRef } = useDroppable({
+    id: props.id,
+  });
+  const style = {
+    opacity: isOver ? 1 : 1,
+    // border: "1px solid",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    width: 82.6,
+    height: 61,
+    backgroundColor: isOver ? "#f1f1f1" : "#f7f7f7",
+    borderRadius: 10,
+    // border: "1px solid #6D6F83",
+    backgroundImage: `url("data:image/svg+xml,%3csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3e%3crect width='100%25' height='100%25' fill='none' rx='10' ry='10' stroke='%23006D6F83' stroke-width='2' stroke-dasharray='8' stroke-dashoffset='8' stroke-linecap='square'/%3e%3c/svg%3e")`,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      onClick={() => console.log("droppable")}
+    >
+      {props.children}
+    </div>
+  );
+}
+
+function Draggable({ id, once, name }) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } =
+    useDraggable({
+      id: id,
+    });
+  // console.log('draggable')
+  // console.log(onc)
+  const style = {
+    // Outputs `translate3d(x, y, 0)`
+    // opacity: isDragging ? 1 : 0.9,
+    opacity: name ? 1 : 0,
+    transform: CSS.Translate.toString(transform),
+    color: "black",
+    backgroundColor: name ? "#FFF4E4" : "#F7F7F7",
+    width: 82.7,
+    height: 62.2,
+    borderRadius: 10,
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+  };
+
+  return (
+    // <button ref={setNodeRef} style={style} {...listeners} {...attributes}>
+    //   {props.children}
+    // </button>
+    <Box
+      onClick={once}
+      ref={setNodeRef}
+      style={style}
+      {...listeners}
+      {...attributes}
+      // onClick={props.onc}
+    >
+      {/* intento */}
+      {/* {JSON.stringify(props.onc)} */}
+      {/* {onc} */}
+      <Typography variant="body1">{name}</Typography>
+    </Box>
+  );
+}
+
+function MyFunction(props) {
+  return <Button onClick={props.onc}>hola</Button>;
+}
+
+function App() {
+  const [open, setOpen] = React.useState(false);
+  const [selectedItem, setSelectedItem] = useState(null);
+  // create a list of 21 empty strings
+  const [containers, setContainers] = useState(
+    Array.from({ length: 21 }, () => "")
+  );
+  // const [containers, setContainers] = useState(["11", "12", "13", "21", "22", "23", "31", "32", "33", "41", "42", "43", "51", "52", "53", "61", "62", "63", "71", "72", "73"]);
+
+  const toggleDrawer = (newOpen, item, idx) => {
+    console.log("toggle drawer", item);
+    if (newOpen === true) {
+      setSelectedItem(idx);
+    }
+    if (item) {
+      const newContainer = [...containers];
+
+      newContainer[idx] = item;
+      setContainers(newContainer);
+      // setSelectedItem(item);
+    }
+    setOpen(newOpen);
+  };
+  // let containers = ["A", "B", "C"];
+  const [parent, setParent] = useState(null);
+  <Box>s</Box>;
+
+  const draggableMarkup = (
+    <Draggable
+      id="draggable"
+      name={selectedItem}
+      once={() => toggleDrawer(true)}
+    >
+      {/* <Button onClick={toggleDrawer(true)}>hola</Button> */}
+    </Draggable>
+  );
+
+  function handleDragEnd(event) {
+    console.log("handleDragEnd");
+    console.log(event);
+    const { active, over } = event;
+
+    // If the item is dropped over a container, set it as the parent
+    // otherwise reset the parent to `null`
+    let current = active.id;
+    let target = over.id;
+
+    // swap values current and target in container
+    let newContainers = [...containers];
+    // let indexCurrent = newContainers.indexOf(current)
+    // let indexTarget = newContainers.indexOf(target)
+    let temp = newContainers[target];
+
+    newContainers[target] = newContainers[current];
+    newContainers[current] = temp;
+    setContainers(newContainers);
+
+    setParent(over ? over.id : null);
+  }
+
+  const mouseSensor = useSensor(MouseSensor, {
+    // Define activation constraint
+    activationConstraint: {
+      delay: 200,
+      tolerance: 200,
+    },
+  });
+
+  const touchSensor = useSensor(TouchSensor, {
+    // Press delay of 250ms, with tolerance of 5px of movement
+    activationConstraint: {
+      delay: 100,
+      tolerance: 200,
+    },
+  });
+
+  return (
+    <ThemeProvider theme={theme}>
+      <div className="App" style={{ backgroundColor: "" }}>
+        <Container
+          sx={{
+            padding: "16px",
+          }}
+        >
+          <Typography variant="h2">Escoge tus platos</Typography>
+
+          <Drawer
+            // style={{ backgroundColor: "red" }}
+            anchor="bottom"
+            open={open}
+            onClose={() => toggleDrawer(false)}
+          >
+            <FavoritesList
+              onClose={(item, idx) => toggleDrawer(false, item, idx)}
+              idx={selectedItem}
+            />
+          </Drawer>
+          <br></br>
+
+          <DndContext
+            onDragEnd={handleDragEnd}
+            sensors={useSensors(mouseSensor, touchSensor)}
+          >
+            <Grid2 container spacing={0} direction={"row"}>
+              <Grid2 container size={3}>
+                <Box sx={{ marginTop: "22px" }}>Lunes</Box>
+                <Box sx={{ marginTop: "22px" }}>Martes</Box>
+                <Box sx={{ marginTop: "22px" }}>Mierc</Box>
+                <Box sx={{ marginTop: "22px" }}>Jueves</Box>
+                <Box sx={{ marginTop: "22px" }}>Viernes</Box>
+                <Box sx={{ marginTop: "22px" }}>Sabad</Box>
+                <Box sx={{ marginTop: "22px" }}>Domingo</Box>
+              </Grid2>
+
+              <Grid2 container spacing={1} size={9}>
+                {containers.map((value, id) => (
+                  // We updated the Droppable component so it would accept an `id`
+                  // prop and pass it to `useDroppable`
+                  <Droppable key={id} id={id}>
+                    {/* {parent === id ? draggableMarkup : ""} */}
+                    <Draggable
+                      id={id}
+                      once={(e) => {
+                        e.stopPropagation();
+                        console.log("aaa");
+                        toggleDrawer(true, null, id);
+                      }}
+                      name={value}
+                    ></Draggable>
+                  </Droppable>
+                ))}
+              </Grid2>
+            </Grid2>
+          </DndContext>
+
+          {/* <WeeklyList /> */}
+        </Container>
+      </div>
+    </ThemeProvider>
+  );
+}
+
+export default App;
