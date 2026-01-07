@@ -68,6 +68,11 @@ const theme = createTheme({
       textAlign: "left",
       letterSpacing: "-0.01em",
     },
+    h3: {
+      fontSize: "16px",
+      letterSpacing: "-0.01em",
+      textAlign: "left",
+    },
     body1: {
       fontSize: "14px",
       letterSpacing: "-0.01em",
@@ -156,13 +161,74 @@ function MyFunction(props) {
   return <Button onClick={props.onc}>hola</Button>;
 }
 
+function getCurrentWeekRange(date = new Date()) {
+  const now = new Date(date);
+
+  // 0 = domingo, 1 = lunes, ..., 6 = sábado
+  const day = now.getDay();
+  const diffToMonday = day === 0 ? -6 : 1 - day;
+
+  const start = new Date(now);
+  start.setDate(now.getDate() + diffToMonday);
+  start.setHours(0, 0, 0, 0);
+
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  end.setHours(23, 59, 59, 999);
+
+  return { start, end };
+}
+
 function App() {
   const [open, setOpen] = React.useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
+  const [currentWeek, setCurrentWeek] = useState(null);
   // create a list of 21 empty strings
   const [containers, setContainers] = useState(
     Array.from({ length: 21 }, () => "")
   );
+
+  // add useefect
+
+  React.useEffect(() => {
+    // Fetch data from backend or perform other side effects here
+    console.log("App mounted");
+    const { start: startDate, end: endDate} = getCurrentWeekRange();
+
+    console.log("Start Date:", startDate);
+
+    const isoStart = startDate.toISOString().split("T")[0];
+    const isoEnd = endDate.toISOString().split("T")[0];
+    setCurrentWeek({ start: startDate, end: endDate });
+
+
+    console.log("ISO Start Date:", isoStart);
+    console.log("ISO End Date:", isoEnd);
+
+    // mockup fetch
+    const result = [
+      ["Pasta", "Ensalada", "Pollo"],
+      ["Arroz con Pollo", "Ceviche", "Sopa"],
+      ["Lomo Saltado", "Tacu Tacu", "Causa"],
+    ]
+
+    // flat results and fill empty containers
+    let flatResults = result.flat();
+    let newContainers = Array.from({ length: 21 }, (_, index) => {
+      return flatResults[index] || "";
+    });
+    setContainers(newContainers);
+
+    // setContainers( () => {
+    //   return Array.from({ length: 21 }, (_, index) => {
+    //     if (index % 3 === 0) return "Pasta";
+    //     if (index % 3 === 1) return "Ensalada";
+    //     if (index % 3 === 2) return "Pollo";
+    //     return "";
+    //   });
+    // });
+  }, []);
+
   // const [containers, setContainers] = useState(["11", "12", "13", "21", "22", "23", "31", "32", "33", "41", "42", "43", "51", "52", "53", "61", "62", "63", "71", "72", "73"]);
 
   const toggleDrawer = (newOpen, item, idx) => {
@@ -232,6 +298,7 @@ function App() {
     },
   });
 
+  console.log("containers", containers);
   return (
     <ThemeProvider theme={theme}>
       <div className="App" style={{ backgroundColor: "" }}>
@@ -241,6 +308,12 @@ function App() {
           }}
         >
           <Typography variant="h2">Escoge tus platos</Typography>
+          <br></br>
+
+          <Typography variant="h3">Semana del {currentWeek ? currentWeek.start.toLocaleDateString() : ""} al {currentWeek ? currentWeek.end.toLocaleDateString() : ""}</Typography>
+
+          <br></br>
+          <br></br>
 
           <Drawer
             // style={{ backgroundColor: "red" }}
