@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import logo from "./logo.svg";
 import WeeklyList from "./components/WeeklyList";
+import Login from "./components/Login";
 import "./App.css";
 import { closestCorners, DndContext } from "@dnd-kit/core";
 import { useDroppable } from "@dnd-kit/core";
@@ -180,6 +181,8 @@ function getCurrentWeekRange(date = new Date()) {
 }
 
 function App() {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState(null);
   const [open, setOpen] = React.useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [currentWeek, setCurrentWeek] = useState(null);
@@ -187,6 +190,50 @@ function App() {
   const [containers, setContainers] = useState(
     Array.from({ length: 21 }, () => "")
   );
+  const [parent, setParent] = useState(null);
+
+  // Sensors must be defined before any conditional returns
+  const mouseSensor = useSensor(MouseSensor, {
+    // Define activation constraint
+    activationConstraint: {
+      delay: 200,
+      tolerance: 200,
+    },
+  });
+
+  const touchSensor = useSensor(TouchSensor, {
+    // Press delay of 250ms, with tolerance of 5px of movement
+    activationConstraint: {
+      delay: 100,
+      tolerance: 200,
+    },
+  });
+
+  const sensors = useSensors(mouseSensor, touchSensor);
+
+  const handleLogin = (credentials) => {
+    console.log('Login successful:', credentials);
+    setIsAuthenticated(true);
+    
+    // Store auth state in localStorage
+    localStorage.setItem('isAuthenticated', 'true');
+    localStorage.setItem('token', credentials.token);
+  };
+
+  const handleLogout = () => {
+    setIsAuthenticated(false);
+    localStorage.removeItem('isAuthenticated');
+    localStorage.removeItem('token');
+  };
+
+  // Check for existing auth state on mount
+  React.useEffect(() => {
+    const storedAuth = localStorage.getItem('isAuthenticated');
+    
+    if (storedAuth === 'true') {
+      setIsAuthenticated(true);
+    }
+  }, []);
 
   // add useefect
 
@@ -246,7 +293,6 @@ function App() {
     setOpen(newOpen);
   };
   // let containers = ["A", "B", "C"];
-  const [parent, setParent] = useState(null);
   <Box>s</Box>;
 
   const draggableMarkup = (
@@ -282,23 +328,17 @@ function App() {
     setParent(over ? over.id : null);
   }
 
-  const mouseSensor = useSensor(MouseSensor, {
-    // Define activation constraint
-    activationConstraint: {
-      delay: 200,
-      tolerance: 200,
-    },
-  });
-
-  const touchSensor = useSensor(TouchSensor, {
-    // Press delay of 250ms, with tolerance of 5px of movement
-    activationConstraint: {
-      delay: 100,
-      tolerance: 200,
-    },
-  });
-
   console.log("containers", containers);
+  
+  // Show login page if not authenticated
+  if (!isAuthenticated) {
+    return (
+      <ThemeProvider theme={theme}>
+        <Login onLogin={handleLogin} />
+      </ThemeProvider>
+    );
+  }
+  
   return (
     <ThemeProvider theme={theme}>
       <div className="App" style={{ backgroundColor: "" }}>
@@ -307,7 +347,16 @@ function App() {
             padding: "16px",
           }}
         >
-          <Typography variant="h2">Escoge tus platos</Typography>
+          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
+            <Typography variant="h2">Escoge tus platos</Typography>
+            <Button 
+              variant="outlined" 
+              onClick={handleLogout}
+              sx={{ textTransform: 'none' }}
+            >
+              Cerrar Sesión
+            </Button>
+          </Box>
           <br></br>
 
           <Typography variant="h3">Semana del {currentWeek ? currentWeek.start.toLocaleDateString() : ""} al {currentWeek ? currentWeek.end.toLocaleDateString() : ""}</Typography>
@@ -330,7 +379,7 @@ function App() {
 
           <DndContext
             onDragEnd={handleDragEnd}
-            sensors={useSensors(mouseSensor, touchSensor)}
+            sensors={sensors}
           >
             <Grid2 container spacing={0} direction={"row"}>
               <Grid2 container size={3}>
