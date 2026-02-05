@@ -252,28 +252,32 @@ function App() {
     console.log("ISO Start Date:", isoStart);
     console.log("ISO End Date:", isoEnd);
 
-    // mockup fetch
-    const result = [
-      ["Pasta", "Ensalada", "Pollo"],
-      ["Arroz con Pollo", "Ceviche", "Sopa"],
-      ["Lomo Saltado", "Tacu Tacu", "Causa"],
-    ]
+    const fetchMenuData = async () => {
+      const host_backend_url = "https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev"
+      const host_backend_local_url = "http://127.0.0.1:8010"
 
-    // flat results and fill empty containers
-    let flatResults = result.flat();
-    let newContainers = Array.from({ length: 21 }, (_, index) => {
-      return flatResults[index] || "";
-    });
-    setContainers(newContainers);
+      const res = await fetch(host_backend_local_url + "/api/v1/weekly-menu", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          "Authorization": `Bearer ${localStorage.getItem('token')}`,
+        },
+      });
 
-    // setContainers( () => {
-    //   return Array.from({ length: 21 }, (_, index) => {
-    //     if (index % 3 === 0) return "Pasta";
-    //     if (index % 3 === 1) return "Ensalada";
-    //     if (index % 3 === 2) return "Pollo";
-    //     return "";
-    //   });
-    // });
+      const data = await res.json();
+      const menu = data.menu;
+
+      // convert menu to array of arrays
+      const result = Object.values(menu);
+      // flat results and fill empty containers
+      let flatResults = result.flat();
+      let newContainers = Array.from({ length: 21 }, (_, index) => {
+        return flatResults[index] || "";
+      });
+      setContainers(newContainers);
+    };
+    
+    fetchMenuData();
   }, []);
 
   // const [containers, setContainers] = useState(["11", "12", "13", "21", "22", "23", "31", "32", "33", "41", "42", "43", "51", "52", "53", "61", "62", "63", "71", "72", "73"]);

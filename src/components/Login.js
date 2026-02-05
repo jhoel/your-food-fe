@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 
 function Login({ onLogin }) {
-  const [email, setEmail] = useState('');
+  const [userId, setuserId] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
 
@@ -34,12 +34,16 @@ function Login({ onLogin }) {
       return;
     }
 
-    const res = await fetch("https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev/api/v1/login", {
+    const host_backend_url = "https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev"
+    const host_backend_local_url = "http://127.0.0.1:8010"
+
+    // const res = await fetch("https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev/api/v1/login", {
+    const res = await fetch(host_backend_local_url + "/api/v1/login", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ user_id: userId, password })
     });
 
     if (!res.ok) {
@@ -96,12 +100,12 @@ function Login({ onLogin }) {
                 fullWidth
                 label="username"
                 type="text"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                error={!!errors.email}
-                helperText={errors.email}
+                value={userId}
+                onChange={(e) => setuserId(e.target.value)}
+                error={!!errors.userId}
+                helperText={errors.userId}
                 variant="outlined"
-                placeholder="tu@email.com"
+                placeholder="tu@userId.com"
               />
             </Box>
 
