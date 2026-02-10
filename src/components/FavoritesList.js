@@ -1,4 +1,4 @@
-import { Button, Chip, Typography } from "@mui/material";
+import { Button, Chip, Typography, IconButton, Divider } from "@mui/material";
 import { Box } from "@mui/system";
 import { useEffect, useState } from "react";
 
@@ -67,11 +67,14 @@ const listOfDishes = [
   { name: "Americano Arequipeño", type: "desayuno", preference: 7 },
 ];
 
-function FavoritesList({ onClose, idx }) {
+function FavoritesList({ onClose, idx, menuDishName }) {
   const [selectedItem, setSelectedItem] = useState(null);
   const [isBreakfast, setIsBreakfast] = useState(false);
   const [isLunch, setIsLunch] = useState(false);
   const [isDinner, setIsDinner] = useState(false);
+  const [dishes, setDishes] = useState(
+    listOfDishes.map((d) => ({ ...d, id: Math.random().toString(36).slice(2) }))
+  );
 
   useEffect(() => {
     if (idx % 3 === 0) {
@@ -83,12 +86,16 @@ function FavoritesList({ onClose, idx }) {
     }
   }, [idx]);
 
-  function handleSelectItem(item) {
-    if (selectedItem === null || selectedItem !== item) {
-      setSelectedItem(item);
+  function handleSelectItem(itemId) {
+    console.log('item selected:', itemId);
+    
+
+    const dishName = dishes.find((d) => d.id === itemId)?.name || itemId;
+    if (selectedItem === null || selectedItem !== itemId) {
+      setSelectedItem(itemId);
     } else {
       console.log('complete select this item');
-      onClose(item, idx);
+      onClose(dishName, idx);
     }
   }
 
@@ -109,11 +116,65 @@ function FavoritesList({ onClose, idx }) {
     return false;
   }
 
+  const getActiveType = () => (isBreakfast ? 'desayuno' : isLunch ? 'almuerzo' : isDinner ? 'cena' : 'almuerzo');
+
+  function handleAddEmpty() {
+    const type = getActiveType();
+    const newDish = { id: Math.random().toString(36).slice(2), name: "", type, preference: 0, editing: true };
+    setDishes((prev) => [newDish, ...prev]);
+    setSelectedItem(newDish.id);
+  }
+
+  function handleChangeDishName(id, value) {
+    setDishes((prev) => prev.map((d) => (d.id === id ? { ...d, name: value } : d)));
+  }
+
+  function finishEditing(id) {
+    console.log('finish editing:', id);
+    setDishes((prev) => prev.map((d) => (d.id === id ? { ...d, editing: false } : d)));
+    setSelectedItem(id);
+  }
+
   return (
     <Box px={2} py={2} sx={{ height: '85vh' }}>
-      <Typography variant="h2">Recomendaciones
-        {/* {selectedItem} -- {idx} */}
-      </Typography>
+      {/* Selected item section - only show when there is a selected menuDishName */}
+      {menuDishName ? (
+        <>
+          <Box mb={1}>
+            <Typography variant="subtitle2" color="text.secondary">Elemento seleccionado</Typography>
+            <Box mt={0.5} sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Box sx={{ p: 1, backgroundColor: '#E6F7FF', borderRadius: 1, flex: 1, border: '1px solid rgba(0,123,255,0.08)' }}>
+                <Typography variant="body1" sx={{ fontWeight: 600 }}>{menuDishName}</Typography>
+              </Box>
+              <IconButton
+                aria-label="remove"
+                size="small"
+                color="error"
+                onClick={() => onClose("", idx)}
+                sx={{ border: '1px solid rgba(0,0,0,0.08)', width: 36, height: 36 }}
+              >
+                ✕
+              </IconButton>
+            </Box>
+          </Box>
+          <Divider sx={{ my: 1 }} />
+        </>
+      ) : null}
+
+  <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+
+        <Typography variant="h2">Recomendaciones</Typography>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+          <IconButton
+            onClick={handleAddEmpty}
+            size="small"
+            aria-label="añadir"
+            sx={{ border: '1px solid #ccc', width: 36, height: 36 }}
+          >
+            +
+          </IconButton>
+        </Box>
+      </Box>
       {/* space */}
       <Box mb={1} />
       <Chip label="desayuno"
@@ -140,23 +201,45 @@ function FavoritesList({ onClose, idx }) {
       />
       <Box mb={2} />
       <Box>
-        {listOfDishes
-        .filter((dish) => filterDish(dish))
-        .map((dish, index) => (
-          <Box key={index} mt={1}
-            onClick={() => {handleSelectItem(dish.name)}}
-            display="flex"
-            justifyContent="space-between"
-            alignItems="center"
-            backgroundColor={selectedItem === dish.name ? "#FFE3B8" : "#FFF4E4"}
-            color="#131313"
-            padding="10px 20px 10px 12px"
-            borderRadius="10px"
-          >
-            <Typography variant="body1">{dish.name}</Typography>
-            <Typography variant="body2">Hace: 2 sem</Typography>
-          </Box>
-        ))}
+        {dishes
+          .filter((dish) => filterDish(dish))
+          .map((dish) => (
+            <Box
+              key={dish.id}
+              mt={1}
+              sx={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  backgroundColor: selectedItem === dish.id ? '#E6F7FF' : '#FFF4E4',
+                  color: '#131313',
+                  padding: '10px 20px 10px 12px',
+                  borderRadius: '10px',
+                  cursor: 'pointer',
+                  transition: 'background-color 120ms ease-in-out, transform 120ms, box-shadow 120ms',
+                  border: selectedItem === dish.id ? '1px solid rgba(0,123,255,0.18)' : '1px solid transparent',
+                  boxShadow: selectedItem === dish.id ? '0 6px 18px rgba(0,123,255,0.08)' : 'none',
+                  '&:hover': { transform: 'translateY(-2px)', boxShadow: '0 2px 8px rgba(0,0,0,0.06)' },
+                }}
+            >
+              {dish.editing ? (
+                <input
+                  autoFocus
+                  value={dish.name}
+                  onChange={(e) => handleChangeDishName(dish.id, e.target.value)}
+                  onBlur={() => finishEditing(dish.id)}
+                  onKeyDown={(e) => { if (e.key === 'Enter') finishEditing(dish.id); }}
+                  placeholder="Nombre del plato"
+                  style={{ flex: 1, padding: '8px 6px', borderRadius: 6, border: '1px solid #ccc' }}
+                />
+              ) : (
+                <Box onClick={() => {handleSelectItem(dish.id)}} sx={{ flex: 1 }}>
+                  <Typography variant="body1">{dish.name}</Typography>
+                </Box>
+              )}
+              <Typography variant="body2">Hace: 2 sem</Typography>
+            </Box>
+          ))}
       </Box>
     </Box>
   );

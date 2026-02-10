@@ -183,9 +183,10 @@ function getCurrentWeekRange(date = new Date()) {
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
   const [user, setUser] = useState(null);
-  const [open, setOpen] = React.useState(false);
+  const [listVisible, setListVisible] = useState(false);
   const [selectedItem, setSelectedItem] = useState(null);
   const [currentWeek, setCurrentWeek] = useState(null);
+  const [startingWeek, setStartingWeek] = useState(null);
   // create a list of 21 empty strings
   const [containers, setContainers] = useState(
     Array.from({ length: 21 }, () => "")
@@ -211,6 +212,37 @@ function App() {
 
   const sensors = useSensors(mouseSensor, touchSensor);
 
+  const getMenuData = async () => {
+    const host_backend_url = "https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev"
+    const host_backend_local_url = "http://127.0.0.1:8010"
+    const res = await fetch(host_backend_local_url + "/api/v1/weekly-menu", {
+      method: "GET",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${localStorage.getItem('token')}`,
+      },
+    });
+
+    if (res.status === 401) {
+      console.log("Unauthorized, logging out");
+      handleLogout();
+      return;
+    }
+
+    const data = await res.json();
+    const menu = data.menu;
+
+    // convert menu to array of arrays
+    const result = Object.values(menu);
+    // flat results and fill empty containers
+    let flatResults = result.flat();
+    let newContainers = Array.from({ length: 21 }, (_, index) => {
+      return flatResults[index] || "";
+    });
+    setContainers(newContainers);
+  }
+
+
   const handleLogin = (credentials) => {
     console.log('Login successful:', credentials);
     setIsAuthenticated(true);
@@ -218,6 +250,7 @@ function App() {
     // Store auth state in localStorage
     localStorage.setItem('isAuthenticated', 'true');
     localStorage.setItem('token', credentials.token);
+    getMenuData();
   };
 
   const handleLogout = () => {
@@ -264,6 +297,12 @@ function App() {
         },
       });
 
+      if (res.status === 401) {
+        console.log("Unauthorized, logging out");
+        handleLogout();
+        return;
+      }
+
       const data = await res.json();
       const menu = data.menu;
 
@@ -274,27 +313,76 @@ function App() {
       let newContainers = Array.from({ length: 21 }, (_, index) => {
         return flatResults[index] || "";
       });
+      // Normalize week_starting to a date-only string (YYYY-MM-DD)
+      const weekStartingRaw = data.week_starting;
+      let weekStartingDateOnly = null;
+      if (weekStartingRaw) {
+        try {
+          // Create a Date and extract the ISO date portion
+          weekStartingDateOnly = new Date(weekStartingRaw).toISOString().split("T")[0];
+        } catch (err) {
+          console.error("Invalid week_starting from backend:", weekStartingRaw, err);
+          weekStartingDateOnly = null;
+        }
+      }
+      setStartingWeek(weekStartingDateOnly);
+
       setContainers(newContainers);
     };
     
     fetchMenuData();
   }, []);
 
-  // const [containers, setContainers] = useState(["11", "12", "13", "21", "22", "23", "31", "32", "33", "41", "42", "43", "51", "52", "53", "61", "62", "63", "71", "72", "73"]);
+  const updateApiMenu = async (item, idx) => {
+    const host_backend_url = "https://fjeyfcx70d.execute-api.us-east-1.amazonaws.com/dev"
+    const host_backend_local_url = "http://127.0.0.1:8010"
+    
+    // if (!item || !startingWeek) {
+    //   return;
+    // }``
+    
+    // calculate indexDay and targetDay
+    let indexDay = Math.floor(idx / 3); // 0 for Mon, 1 for Tue, ..., 6 for Sun
+    const targetDate = new Date(startingWeek)
+    targetDate.setDate(targetDate.getDate() + indexDay);
+    const targetDay = targetDate.toISOString().split("T")[0];
+    const res = await fetch(host_backend_local_url + "/api/v1/slots", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${localStorage.getItem('token')}`,
+      },
+      body: JSON.stringify({ 
+        date: targetDay,
+        meal: (idx % 3) + 1, // meal is 1 for breakfast, 2 for lunch, 3 for dinner
+        dish_name: item,
+      })
+    })
 
-  const toggleDrawer = (newOpen, item, idx) => {
+    const data = await res.json();
+    console.log("Response from backend:", data);
+  }
+
+  const toggleDrawer = async (isListVisible, item, idx) => {
     console.log("toggle drawer", item);
-    if (newOpen === true) {
+    console.log('list visible?', isListVisible);
+    if (isListVisible === true) {
       setSelectedItem(idx);
     }
-    if (item) {
+
+    console.log("item in toggleDrawer", item);
+    if (item !== null && item !== undefined) {
       const newContainer = [...containers];
 
       newContainer[idx] = item;
+
+      // call api to update menu in backend
+      updateApiMenu(item, idx);
+
       setContainers(newContainer);
       // setSelectedItem(item);
     }
-    setOpen(newOpen);
+    setListVisible(isListVisible);
   };
   // let containers = ["A", "B", "C"];
   <Box>s</Box>;
@@ -327,6 +415,11 @@ function App() {
 
     newContainers[target] = newContainers[current];
     newContainers[current] = temp;
+
+    // Call API to update menu in backend for both current and target
+    updateApiMenu(newContainers[target], target);
+    updateApiMenu(newContainers[current], current);
+
     setContainers(newContainers);
 
     setParent(over ? over.id : null);
@@ -371,12 +464,13 @@ function App() {
           <Drawer
             // style={{ backgroundColor: "red" }}
             anchor="bottom"
-            open={open}
+            open={listVisible}
             onClose={() => toggleDrawer(false)}
           >
             <FavoritesList
               onClose={(item, idx) => toggleDrawer(false, item, idx)}
               idx={selectedItem}
+              menuDishName={containers[selectedItem]}
             />
           </Drawer>
           <br></br>
